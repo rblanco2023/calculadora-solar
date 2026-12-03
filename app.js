@@ -76,18 +76,50 @@
     );
   }
 
+  // Radiación horizontal media por mes (kWh/m²/día) de los últimos 10 años, desde Open-Meteo.
+  async function radiacionOpenMeteo(lat, lon) {
+    const url = 'https://archive-api.open-meteo.com/v1/archive?daily=shortwave_radiation_sum&timezone=UTC'
+      + '&start_date=2015-01-01&end_date=2024-12-31'
+      + '&latitude=' + lat.toFixed(3) + '&longitude=' + lon.toFixed(3);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('Open-Meteo HTTP ' + r.status);
+    const d = (await r.json()).daily;
+    const suma = new Array(12).fill(0), n = new Array(12).fill(0);
+    d.time.forEach((t, i) => {
+      const v = d.shortwave_radiation_sum[i];
+      if (v == null) return;
+      const m = parseInt(t.slice(5, 7), 10) - 1;
+      suma[m] += v / 3.6; // MJ/m² a kWh/m²
+      n[m]++;
+    });
+    return suma.map((s, m) => (n[m] ? s / n[m] : 0));
+  }
+
+  // Alternativa: climatología de NASA POWER.
+  async function radiacionNasa(lat, lon) {
+    const url = 'https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN&community=RE&format=JSON'
+      + '&latitude=' + lat.toFixed(3) + '&longitude=' + lon.toFixed(3);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('NASA HTTP ' + r.status);
+    const p = (await r.json()).properties.parameter.ALLSKY_SFC_SW_DWN;
+    return CLAVES.map((k) => p[k]);
+  }
+
   async function elegirLugar(lugar) {
     estado.lugar = lugar;
     $('estado-ubicacion').textContent = 'Descargando datos de radiación para ' + lugar.nombre + '...';
     try {
-      const url = 'https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN&community=RE&format=JSON'
-        + '&latitude=' + lugar.lat.toFixed(3) + '&longitude=' + lugar.lon.toFixed(3);
-      const r = await fetch(url);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const datos = await r.json();
-      const p = datos.properties.parameter.ALLSKY_SFC_SW_DWN;
-      const mensual = CLAVES.map((k) => p[k]);
-      if (mensual.some((v) => !(v > 0))) throw new Error('datos incompletos');
+      let mensual = null;
+      for (const fuente of [radiacionOpenMeteo, radiacionNasa]) {
+        try {
+          mensual = await fuente(lugar.lat, lugar.lon);
+          if (mensual.every((v) => v > 0)) break;
+          mensual = null;
+        } catch (e) {
+          console.warn('Fuente de radiación falló:', e);
+        }
+      }
+      if (!mensual) throw new Error('sin datos de radiación');
       estado.mensualH = mensual;
       estado.inclinacion = Solar.mejorInclinacion(mensual, lugar.lat);
       $('estado-ubicacion').textContent = lugar.nombre + ' (' + lugar.lat.toFixed(2) + ', ' + lugar.lon.toFixed(2) + ')';
