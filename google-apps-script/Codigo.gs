@@ -38,7 +38,7 @@ function guardarCalculo(ss, d) {
     new Date(), texto(d.lugar), num(d.lat), num(d.lon),
     num(r.consumo), num(r.pico), num(r.hsp), num(r.paneles), num(r.potenciaFV),
     num(r.bateriaAh), num(r.tension), texto(r.tipoBateria), num(r.inversor), num(r.regulador),
-    num(d.autonomia), texto(d.visitante),
+    num(d.autonomia), texto(d.visitante), texto(d.origen || 'directo'),
   ]);
 }
 
@@ -65,7 +65,7 @@ function guardarEmail(ss, d) {
   }
   hoja.appendRow([
     new Date(), texto(email), texto(d.lugar), num(r.consumo), num(r.paneles),
-    num(r.bateriaAh), num(r.tension), num(r.inversor), enviado,
+    num(r.bateriaAh), num(r.tension), num(r.inversor), enviado, texto(d.origen || 'directo'),
   ]);
 }
 

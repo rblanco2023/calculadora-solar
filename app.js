@@ -22,6 +22,24 @@
     { nombre: 'Otro', potencia: 100, cantidad: 1, horas: 1 },
   ];
 
+  // Desde dónde llega el visitante: ?origen=... o el sitio que lo trajo (en un iframe, la página que lo contiene).
+  const PARAMS = new URLSearchParams(location.search);
+  const ORIGEN = (function () {
+    if (PARAMS.get('origen')) return PARAMS.get('origen').slice(0, 60);
+    try { if (document.referrer) return new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) { /* sin referrer */ }
+    return 'directo';
+  })();
+
+  // Modo insertado en otro sitio (?embed=1): oculta la portada y avisa su altura a la página contenedora.
+  if (PARAMS.has('embed')) {
+    document.documentElement.classList.add('embed');
+    if (window.parent !== window && 'ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        window.parent.postMessage({ calculadoraSolarAltura: document.documentElement.scrollHeight }, '*');
+      }).observe(document.body);
+    }
+  }
+
   const estado = {
     lugar: null,        // { nombre, lat, lon }
     mensualH: null,     // irradiación horizontal por mes
@@ -264,6 +282,7 @@
       autonomia: $('autonomia').value,
       resultado: estado.ultimo,
       visitante: visitante(),
+      origen: ORIGEN,
     });
   }
 
@@ -301,6 +320,7 @@
       lugar: estado.lugar ? estado.lugar.nombre : 'manual',
       autonomia: $('autonomia').value,
       resultado: estado.ultimo,
+      origen: ORIGEN,
     });
     if (!(window.CONFIG && window.CONFIG.registro)) {
       $('gracias').textContent = '¡Listo, quedaste anotado! Te avisamos cuando el informe completo esté disponible.';

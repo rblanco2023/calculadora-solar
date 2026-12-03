@@ -1,0 +1,12 @@
+<!-- Calculadora solar: pegar este bloque en un elemento "HTML" o "código" del sitio. -->
+<iframe id="calculadora-solar" src="https://rblanco2023.github.io/calculadora-solar/?embed=1&origen=beha"
+  title="Calculadora solar" style="width:100%;height:2600px;border:0;" loading="lazy"
+  allow="geolocation"></iframe>
+<script>
+  // Ajusta la altura del cuadro al contenido (si el sitio no permite scripts, queda la altura fija de arriba).
+  window.addEventListener('message', function (e) {
+    if (e.origin === 'https://rblanco2023.github.io' && e.data && e.data.calculadoraSolarAltura) {
+      document.getElementById('calculadora-solar').style.height = (e.data.calculadoraSolarAltura + 20) + 'px';
+    }
+  });
+</script>
