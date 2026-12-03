@@ -241,32 +241,70 @@
       'La batería alcanza para ' + $('autonomia').value + ' días sin sol, usando como máximo el ' + Math.round(r.bateria.dod * 100) + '% de su capacidad para cuidar su vida útil.',
     ];
     $('detalle').innerHTML = items.map((t) => '<li>' + t + '</li>').join('');
+
+    estado.ultimo = {
+      consumo: Math.round(r.energiaAC), pico: Math.round(r.picoW), hsp: +hsp.toFixed(2),
+      paneles: r.paneles, panelW: parseInt($('panel').value, 10), potenciaFV: r.potenciaInstalada,
+      bateriaAh: Math.round(r.bateriaAh), tension: r.tension, tipoBateria: r.bateria.nombre,
+      inversor: r.inversorW, regulador: r.reguladorComercial || Math.round(r.reguladorA),
+    };
+    // Registra el cálculo cuando el usuario deja de modificar datos por unos segundos.
+    clearTimeout(estado.temporizador);
+    estado.temporizador = setTimeout(registrarCalculo, 5000);
+  }
+
+  function registrarCalculo() {
+    const firma = JSON.stringify([estado.lugar && estado.lugar.nombre, estado.ultimo, $('autonomia').value]);
+    if (!estado.ultimo || firma === estado.ultimaFirma) return;
+    estado.ultimaFirma = firma;
+    enviar({
+      tipo: 'calculo',
+      lugar: estado.lugar ? estado.lugar.nombre : 'manual',
+      lat: estado.lugar ? estado.lugar.lat : '', lon: estado.lugar ? estado.lugar.lon : '',
+      autonomia: $('autonomia').value,
+      resultado: estado.ultimo,
+      visitante: visitante(),
+    });
+  }
+
+  // Envía datos al script de Google. "no-cors" con text/plain evita el bloqueo entre dominios.
+  function enviar(datos) {
+    const destino = window.CONFIG && window.CONFIG.registro;
+    if (!destino) {
+      console.info('Registro sin configurar:', datos);
+      return Promise.resolve();
+    }
+    return fetch(destino, {
+      method: 'POST', mode: 'no-cors', keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(datos),
+    }).catch(() => {});
+  }
+
+  function visitante() {
+    let id = null;
+    try { id = localStorage.getItem('calc-solar-visitante'); } catch (e) { /* sin almacenamiento */ }
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      try { localStorage.setItem('calc-solar-visitante', id); } catch (e) { /* sin almacenamiento */ }
+    }
+    return id;
   }
 
   // ---------- Informe ----------
   async function pedirInforme(ev) {
     ev.preventDefault();
-    const datos = {
+    registrarCalculo();
+    await enviar({
+      tipo: 'lista',
       email: $('email').value,
-      lugar: estado.lugar,
-      hsp: hspActual(),
-      cargas: estado.cargas,
+      lugar: estado.lugar ? estado.lugar.nombre : 'manual',
       autonomia: $('autonomia').value,
-      bateria: $('bateria').value,
-      panel: $('panel').value,
-    };
-    const destino = window.CONFIG && window.CONFIG.formularioInforme;
-    try {
-      if (destino) {
-        await fetch(destino, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(datos),
-        });
-      } else {
-        console.info('Pedido de informe (sin formulario configurado):', datos);
-      }
-    } catch (e) { /* el aviso de gracias se muestra igual */ }
+      resultado: estado.ultimo,
+    });
+    if (!(window.CONFIG && window.CONFIG.registro)) {
+      $('gracias').textContent = '¡Listo, quedaste anotado! Te avisamos cuando el informe completo esté disponible.';
+    }
     $('form-informe').hidden = true;
     $('gracias').hidden = false;
   }
