@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora solar aislada</title>
+  <meta name="description" content="Calculá gratis cuántos paneles solares, baterías, inversor y regulador necesitás para una casa, cabaña o campo sin conexión a la red, con datos de radiación de tu ubicación.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Gratis · sin registro</p>
+      <h1>Calculadora solar para casas y cabañas sin red eléctrica</h1>
+      <p class="lead">Cargá tu ubicación y lo que querés enchufar. Te decimos cuántos paneles, qué baterías, qué inversor y qué regulador necesitás, calculado para el peor mes del año en tu zona.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" id="paso-ubicacion">
+      <h2><span class="num">1</span> Ubicación</h2>
+      <div class="row">
+        <label class="grow">Ciudad o localidad
+          <input id="ciudad" type="text" placeholder="Ej.: San Carlos de Bariloche" autocomplete="off">
+        </label>
+        <button id="buscar" type="button" class="btn secondary">Buscar</button>
+        <button id="gps" type="button" class="btn secondary">Usar mi ubicación</button>
+      </div>
+      <ul id="resultados" class="resultados" hidden></ul>
+      <p id="estado-ubicacion" class="estado"></p>
+      <div id="radiacion" hidden>
+        <p class="nota">Radiación solar diaria por mes con los paneles inclinados a <strong id="inclinacion"></strong>, orientados al <strong id="orientacion"></strong>. El sistema se dimensiona con el peor mes.</p>
+        <div id="grafico" class="grafico" role="img" aria-label="Radiación por mes"></div>
+      </div>
+      <details class="manual">
+        <summary>Ingresar las horas de sol a mano</summary>
+        <label>Horas de sol pico del peor mes (kWh/m²/día)
+          <input id="hsp-manual" type="number" min="0.5" max="8" step="0.1" placeholder="Ej.: 2.3">
+        </label>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> ¿Qué vas a enchufar?</h2>
+      <div class="row">
+        <label class="grow">Agregar un artefacto común
+          <select id="preset"></select>
+        </label>
+        <button id="agregar" type="button" class="btn secondary">Agregar</button>
+      </div>
+      <div class="tabla-scroll">
+        <table class="cargas">
+          <thead><tr><th>Artefacto</th><th>Potencia (W)</th><th>Cantidad</th><th>Horas por día</th><th>Wh/día</th><th></th></tr></thead>
+          <tbody id="cargas"></tbody>
+          <tfoot><tr><td colspan="4">Consumo total</td><td id="total-wh">0</td><td></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="nota">La heladera tiene horas "equivalentes": el motor no funciona todo el día. Si tenés la factura, el consumo diario es el mensual dividido por 30.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> Preferencias</h2>
+      <div class="grid">
+        <label>Días de autonomía sin sol
+          <input id="autonomia" type="number" min="1" max="7" step="1" value="2">
+        </label>
+        <label>Tipo de batería
+          <select id="bateria">
+            <option value="litio">Litio (LiFePO4)</option>
+            <option value="plomo">Plomo-ácido / AGM / Gel</option>
+          </select>
+        </label>
+        <label>Potencia de cada panel (W)
+          <select id="panel">
+            <option>100</option><option>200</option><option>330</option><option>400</option>
+            <option selected>450</option><option>550</option><option>600</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card resultado" id="resultado" aria-live="polite">
+      <h2>Tu sistema</h2>
+      <p id="falta" class="estado">Elegí una ubicación y agregá al menos un artefacto para ver el resultado.</p>
+      <div id="salida" hidden>
+        <div class="kpis">
+          <div class="kpi"><span class="kpi-v" id="r-paneles"></span><span class="kpi-l" id="r-paneles-l"></span></div>
+          <div class="kpi"><span class="kpi-v" id="r-bateria"></span><span class="kpi-l" id="r-bateria-l"></span></div>
+          <div class="kpi"><span class="kpi-v" id="r-inversor"></span><span class="kpi-l" id="r-inversor-l"></span></div>
+          <div class="kpi"><span class="kpi-v" id="r-regulador"></span><span class="kpi-l" id="r-regulador-l"></span></div>
+        </div>
+        <ul id="detalle" class="detalle"></ul>
+      </div>
+    </section>
+
+    <section class="card cta" id="informe">
+      <h2>¿Querés el informe completo para comprar e instalar?</h2>
+      <p>Estamos preparando un informe en PDF hecho para tu caso, revisado con criterio de ingeniería:</p>
+      <ul class="checks">
+        <li>Lista de materiales con modelos y cantidades</li>
+        <li>Esquema unifilar con protecciones y fusibles</li>
+        <li>Sección de cables según distancias y caída de tensión</li>
+        <li>Costo estimado en pesos y en dólares</li>
+        <li>Conexión de baterías en serie y paralelo</li>
+      </ul>
+      <form id="form-informe" class="row">
+        <label class="grow">Tu email
+          <input id="email" type="email" required placeholder="nombre@ejemplo.com">
+        </label>
+        <button type="submit" class="btn">Avisame cuando esté disponible</button>
+      </form>
+      <p id="gracias" class="estado ok" hidden>¡Gracias! Te escribimos apenas esté listo.</p>
+    </section>
+
+    <p class="aviso">Resultado orientativo para sistemas aislados de la red. La instalación debe hacerla o revisarla un electricista matriculado. Datos de radiación: NASA POWER.</p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="solar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
