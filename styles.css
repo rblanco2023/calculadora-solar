@@ -106,3 +106,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .cta { border: 2px solid var(--accent); }
 .checks { padding-left: 20px; margin: 0 0 16px; }
 .aviso { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 24px; }
+.imprimir { margin-top: 16px; }
+@media print {
+  .hero, .cta, .imprimir, .manual, #paso-ubicacion .row, .tabla-scroll + .nota, .quitar, .aviso + * { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { border: 1px solid #ccc; break-inside: avoid; }
+}
